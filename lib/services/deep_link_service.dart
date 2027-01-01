@@ -35,15 +35,19 @@ class DeepLinkService {
       chapter: chapter,
       languageCode: languageCode,
     );
-    // The finder address is JW Library's registered universal/app link, so
-    // this opens the app directly when it's installed; otherwise the browser
-    // takes the link and jw.org redirects to the chapter on the web.
-    final bool opened = await _tryLaunchExternal(deepLink);
-    if (opened) {
+    // Legacy scheme first (see jwLibraryLegacySchemeUri): JW Library versions
+    // that still register it open the app directly. Everywhere else the
+    // launch fails silently and the https finder link takes over — opening
+    // the app when it's installed, the browser when it isn't (jw.org then
+    // redirects to the chapter on the web).
+    if (await _tryLaunchExternal(jwLibraryLegacySchemeUri(deepLink))) {
+      return;
+    }
+    if (await _tryLaunchExternal(deepLink)) {
       return;
     }
 
-    // Nothing could take the link at all — land on the actual chapter on
+    // Neither link could be taken at all — land on the actual chapter on
     // wol.jw.org rather than jw.org's generic homepage/finder, so the
     // fallback still takes the user to what they asked to read.
     await _openChapterOnWeb(
@@ -94,13 +98,16 @@ class DeepLinkService {
       final Uri deepLink = Uri.parse(
         jwLibraryDailyTextDeepLink(DateTime.now(), languageCode: languageCode),
       );
-      final bool opened = await _tryLaunchExternal(deepLink);
-      if (opened) {
+      // Same legacy-scheme-first order as openReference.
+      if (await _tryLaunchExternal(jwLibraryLegacySchemeUri(deepLink))) {
+        return;
+      }
+      if (await _tryLaunchExternal(deepLink)) {
         return;
       }
     }
 
-    // Reader prefers the web, or nothing could take the app link — land on
+    // Reader prefers the web, or neither link could be taken — land on
     // jw.org's daily text page instead.
     await _openDailyTextOnWeb(languageCode: languageCode);
   }

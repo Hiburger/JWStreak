@@ -97,6 +97,23 @@ String jwLibraryDailyTextDeepLink(DateTime date, {String? languageCode}) {
       '&prefer=lang&alias=daily-text&date=$yyyymmdd';
 }
 
+/// The legacy `jwlibrary://` form of a JW Library [finderUri] — the https
+/// form comes from [jwLibraryChapterDeepLink] / [jwLibraryDailyTextDeepLink].
+/// JW Library versions that still register the scheme open it directly,
+/// with no app-link verification involved, which matters on devices where
+/// the https link would land in a browser or a chooser instead. Versions
+/// that dropped the scheme simply fail the launch, and the caller falls
+/// through to the https link.
+///
+/// Temporary compatibility shim: drop it and its call sites once old
+/// JW Library versions are rare enough to stop supporting.
+Uri jwLibraryLegacySchemeUri(Uri finderUri) => Uri(
+  scheme: 'jwlibrary',
+  host: '',
+  path: finderUri.path,
+  query: finderUri.query,
+);
+
 const int kStreakRiskHour = 20;
 const String kGithubRepoUrl = 'https://github.com/Hiburger/JWStreak';
 

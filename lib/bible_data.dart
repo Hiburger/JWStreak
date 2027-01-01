@@ -119,6 +119,8 @@ BibleBook? bibleBookById(String id) {
 /// OS hands the link to JW Library when it is installed and to the browser
 /// when it is not — and the browser side redirects to the chapter on jw.org
 /// anyway, which makes the no-app case degrade gracefully on its own.
+/// Older JW Library versions that still register the old custom scheme are
+/// reached through `jwLibraryLegacySchemeUri` (app_constants.dart) instead.
 ///
 /// The verse component is `000` (not `001`) on purpose: targeting an actual
 /// verse makes JW Library scroll to center it, which pushes the chapter

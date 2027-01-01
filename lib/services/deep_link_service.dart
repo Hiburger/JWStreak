@@ -6,13 +6,6 @@ import '../bible_data.dart';
 import 'local_db_service.dart';
 
 class DeepLinkService {
-  /// Whether the JW Library app is installed and can handle its deep links.
-  /// Relies on the `<queries>` entry for the `jwlibrary` scheme in the
-  /// Android manifest so the check works on Android 11+.
-  Future<bool> isJwLibraryInstalled() async {
-    return canLaunchUrl(Uri.parse(kJwLibraryProbeUri));
-  }
-
   Future<bool> _tryLaunchExternal(Uri uri) async {
     try {
       return await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -42,14 +35,21 @@ class DeepLinkService {
       chapter: chapter,
       languageCode: languageCode,
     );
-    final bool openedInApp = await _tryLaunchExternal(deepLink);
-    if (openedInApp) {
+    // Legacy scheme first (see jwLibraryLegacySchemeUri): JW Library versions
+    // that still register it open the app directly. Everywhere else the
+    // launch fails silently and the https finder link takes over — opening
+    // the app when it's installed, the browser when it isn't (jw.org then
+    // redirects to the chapter on the web).
+    if (await _tryLaunchExternal(jwLibraryLegacySchemeUri(deepLink))) {
+      return;
+    }
+    if (await _tryLaunchExternal(deepLink)) {
       return;
     }
 
-    // JW Library isn't installed (or refused the link) — land on the actual
-    // chapter on wol.jw.org rather than jw.org's generic homepage/finder, so
-    // the fallback still takes the user to what they asked to read.
+    // Neither link could be taken at all — land on the actual chapter on
+    // wol.jw.org rather than jw.org's generic homepage/finder, so the
+    // fallback still takes the user to what they asked to read.
     await _openChapterOnWeb(
       book: book,
       chapter: chapter,
@@ -98,14 +98,17 @@ class DeepLinkService {
       final Uri deepLink = Uri.parse(
         jwLibraryDailyTextDeepLink(DateTime.now(), languageCode: languageCode),
       );
-      final bool openedInApp = await _tryLaunchExternal(deepLink);
-      if (openedInApp) {
+      // Same legacy-scheme-first order as openReference.
+      if (await _tryLaunchExternal(jwLibraryLegacySchemeUri(deepLink))) {
+        return;
+      }
+      if (await _tryLaunchExternal(deepLink)) {
         return;
       }
     }
 
-    // Reader prefers the web, or JW Library isn't installed (or refused the
-    // link) — land on jw.org's daily text page instead.
+    // Reader prefers the web, or neither link could be taken — land on
+    // jw.org's daily text page instead.
     await _openDailyTextOnWeb(languageCode: languageCode);
   }
 

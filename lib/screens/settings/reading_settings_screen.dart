@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../app_constants.dart';
 import '../../bible_data.dart';
 import '../../l10n/app_localizations.dart';
 import '../../reading_plan.dart';
-import '../../services/deep_link_service.dart';
 import '../../services/local_db_service.dart';
 import '../../widgets/picker_field.dart';
 import '../reading_plan_onboarding_screen.dart';
@@ -24,8 +22,6 @@ class ReadingSettingsScreen extends StatefulWidget {
 }
 
 class _ReadingSettingsScreenState extends State<ReadingSettingsScreen> {
-  final DeepLinkService _deepLinkService = DeepLinkService();
-
   ReadingPlan _readingPlan = ReadingPlan.canonical;
   String? _planStartKey;
 
@@ -44,14 +40,11 @@ class _ReadingSettingsScreenState extends State<ReadingSettingsScreen> {
       final ReadingPlan readingPlan = await LocalDbService().getReadingPlan();
       final String? planStartKey = await LocalDbService().getPlanStartKey();
       final bool openOnWeb = await LocalDbService().getOpenBibleOnWeb();
-      // The stored preference just says what was picked last time — it
-      // doesn't know if JW Library got uninstalled since. Re-check now
-      // rather than showing a toggle that's on for an app that's gone.
-      bool openInJwLibrary = !openOnWeb;
-      if (openInJwLibrary && !await _deepLinkService.isJwLibraryInstalled()) {
-        openInJwLibrary = false;
-        await LocalDbService().saveOpenBibleOnWeb(true);
-      }
+      // The stored preference is taken at face value: whether JW Library is
+      // installed can't be probed anymore now that its links are plain HTTPS
+      // universal/app links — and doesn't need to be, since the same link
+      // opens in the browser when the app is missing.
+      final bool openInJwLibrary = !openOnWeb;
       if (!mounted) {
         return;
       }
@@ -150,16 +143,11 @@ class _ReadingSettingsScreenState extends State<ReadingSettingsScreen> {
     }
   }
 
-  /// Switches the Bible-opening target. When the user turns the switch toward
-  /// JW Library but the app isn't installed, we don't apply the change and
-  /// instead offer a link to install it.
+  /// Switches the Bible-opening target. No installation check gates this:
+  /// JW Library's links are plain HTTPS now, so "app not installed" can't be
+  /// detected — and doesn't need to be, since the same link opens in the
+  /// browser when the app is missing.
   Future<void> _changeBibleTarget(bool wantJwLibrary) async {
-    if (wantJwLibrary && !await _deepLinkService.isJwLibraryInstalled()) {
-      if (mounted) {
-        await _showJwLibraryRequiredDialog();
-      }
-      return;
-    }
     setState(() {
       _openInJwLibrary = wantJwLibrary;
     });
@@ -170,34 +158,6 @@ class _ReadingSettingsScreenState extends State<ReadingSettingsScreen> {
         showSettingsError(context, error);
       }
     }
-  }
-
-  Future<void> _showJwLibraryRequiredDialog() async {
-    final AppLocalizations l10n = AppLocalizations.of(context)!;
-    final ColorScheme cs = Theme.of(context).colorScheme;
-    await showDialog<void>(
-      context: context,
-      builder: (BuildContext dialogContext) => AlertDialog(
-        icon: Icon(Icons.menu_book_outlined, color: cs.primary),
-        content: Text(
-          l10n.settingsBibleTargetJwLibraryMissing,
-          textAlign: TextAlign.center,
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.commonCancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              openExternalUri(Uri.parse(jwLibraryStoreUrl));
-            },
-            child: Text(l10n.settingsBibleTargetInstall),
-          ),
-        ],
-      ),
-    );
   }
 
   @override

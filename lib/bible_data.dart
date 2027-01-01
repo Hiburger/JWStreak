@@ -111,7 +111,16 @@ BibleBook? bibleBookById(String id) {
 }
 
 /// Deep link that opens a whole chapter in JW Library, e.g.
-/// Genesis 1 -> jwlibrary:///finder?bible=01001000.
+/// Genesis 1 -> https://www.jw.org/finder?bible=01001000.
+///
+/// This goes over plain HTTPS rather than a custom URL scheme because JW
+/// Library no longer registers one: `www.jw.org/finder` is the address the
+/// app claims through its universal-links / App Links configuration, so the
+/// OS hands the link to JW Library when it is installed and to the browser
+/// when it is not — and the browser side redirects to the chapter on jw.org
+/// anyway, which makes the no-app case degrade gracefully on its own.
+/// Older JW Library versions that still register the old custom scheme are
+/// reached through `jwLibraryLegacySchemeUri` (app_constants.dart) instead.
 ///
 /// The verse component is `000` (not `001`) on purpose: targeting an actual
 /// verse makes JW Library scroll to center it, which pushes the chapter
@@ -132,9 +141,9 @@ String jwLibraryChapterDeepLink(
   final String ccc = chapter.toString().padLeft(3, '0');
   final String bible = '$bb${ccc}000';
   if (wtlocale == null) {
-    return 'jwlibrary:///finder?bible=$bible';
+    return 'https://www.jw.org/finder?bible=$bible';
   }
-  return 'jwlibrary:///finder?wtlocale=$wtlocale&prefer=lang&bible=$bible';
+  return 'https://www.jw.org/finder?wtlocale=$wtlocale&prefer=lang&bible=$bible';
 }
 
 /// Stable key for a (book, chapter) reading, matching what the DB stores.

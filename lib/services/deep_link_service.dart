@@ -6,13 +6,6 @@ import '../bible_data.dart';
 import 'local_db_service.dart';
 
 class DeepLinkService {
-  /// Whether the JW Library app is installed and can handle its deep links.
-  /// Relies on the `<queries>` entry for the `jwlibrary` scheme in the
-  /// Android manifest so the check works on Android 11+.
-  Future<bool> isJwLibraryInstalled() async {
-    return canLaunchUrl(Uri.parse(kJwLibraryProbeUri));
-  }
-
   Future<bool> _tryLaunchExternal(Uri uri) async {
     try {
       return await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -42,14 +35,17 @@ class DeepLinkService {
       chapter: chapter,
       languageCode: languageCode,
     );
-    final bool openedInApp = await _tryLaunchExternal(deepLink);
-    if (openedInApp) {
+    // The finder address is JW Library's registered universal/app link, so
+    // this opens the app directly when it's installed; otherwise the browser
+    // takes the link and jw.org redirects to the chapter on the web.
+    final bool opened = await _tryLaunchExternal(deepLink);
+    if (opened) {
       return;
     }
 
-    // JW Library isn't installed (or refused the link) — land on the actual
-    // chapter on wol.jw.org rather than jw.org's generic homepage/finder, so
-    // the fallback still takes the user to what they asked to read.
+    // Nothing could take the link at all — land on the actual chapter on
+    // wol.jw.org rather than jw.org's generic homepage/finder, so the
+    // fallback still takes the user to what they asked to read.
     await _openChapterOnWeb(
       book: book,
       chapter: chapter,
@@ -98,14 +94,14 @@ class DeepLinkService {
       final Uri deepLink = Uri.parse(
         jwLibraryDailyTextDeepLink(DateTime.now(), languageCode: languageCode),
       );
-      final bool openedInApp = await _tryLaunchExternal(deepLink);
-      if (openedInApp) {
+      final bool opened = await _tryLaunchExternal(deepLink);
+      if (opened) {
         return;
       }
     }
 
-    // Reader prefers the web, or JW Library isn't installed (or refused the
-    // link) — land on jw.org's daily text page instead.
+    // Reader prefers the web, or nothing could take the app link — land on
+    // jw.org's daily text page instead.
     await _openDailyTextOnWeb(languageCode: languageCode);
   }
 

@@ -195,15 +195,6 @@
 		     upload. -->
 		<key>ITSAppUsesNonExemptEncryption</key>
 		<false/>
-		<!-- iOS hides other apps' URL schemes unless they're declared here: without
-	     this, canLaunchUrl('jwlibrary://') always returns false and the app
-	     would think JW Library is never installed, silently falling back to
-	     the website for every passage. The Android equivalent is the
-	     <queries> block in AndroidManifest.xml. -->
-		<key>LSApplicationQueriesSchemes</key>
-		<array>
-			<string>jwlibrary</string>
-		</array>
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<!-- Required by iOS as soon as the binary links LocalAuthentication (the
